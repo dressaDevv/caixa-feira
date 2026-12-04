@@ -40,7 +40,7 @@
     body {
       background-color: var(--bg);
       color: var(--text-main);
-      padding-bottom: calc(140px + var(--safe-bottom));
+      padding-bottom: calc(175px + var(--safe-bottom));
       overscroll-behavior-y: none;
     }
 
@@ -233,7 +233,7 @@
       box-shadow: 0 2px 6px rgba(37, 99, 235, 0.35);
     }
 
-    /* Floating Cart Bar */
+    /* Floating Cart Bar com seletor de pagamento */
     .cart-bar {
       position: fixed;
       bottom: calc(68px + var(--safe-bottom));
@@ -243,19 +243,50 @@
       margin: 0 auto;
       background: var(--text-main);
       color: #fff;
-      border-radius: 14px;
-      padding: 12px 14px;
+      border-radius: 16px;
+      padding: 10px 12px 12px;
       display: flex;
-      justify-content: space-between;
-      align-items: center;
-      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.28);
       z-index: 35;
-      transform: translateY(200%);
+      transform: translateY(220%);
       transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     .cart-bar.visible {
       transform: translateY(0);
+    }
+
+    .payment-quick-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .pay-chip {
+      background: #1e293b;
+      color: #cbd5e1;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 6px 4px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .pay-chip.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: #60a5fa;
+    }
+
+    .cart-bar-main {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
     }
 
     .cart-bar-info {
@@ -301,6 +332,43 @@
       font-weight: 700;
       font-size: 0.9rem;
       cursor: pointer;
+    }
+
+    /* Payment selector inside Modal */
+    .modal-pay-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    .modal-pay-btn {
+      background: var(--bg);
+      color: var(--text-main);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 6px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .modal-pay-btn.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+
+    .pay-badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: var(--primary-soft);
+      color: var(--primary);
+      margin-left: 4px;
     }
 
     /* Bottom Navigation */
@@ -517,7 +585,7 @@
       padding: 10px 12px;
       border-radius: 10px;
       border: 1px solid var(--border);
-      margin: 14px 0;
+      margin: 12px 0;
     }
 
     .form-group {
@@ -631,6 +699,11 @@
       </div>
 
       <div class="section-header" style="margin-top:18px;">
+        <span class="section-title">Por Forma de Pagamento</span>
+      </div>
+      <div class="card" id="todayPaymentsBreakdown"></div>
+
+      <div class="section-header" style="margin-top:18px;">
         <span class="section-title">Saída por Modelo Hoje</span>
       </div>
       <div class="card" id="todayBreakdown"></div>
@@ -670,13 +743,20 @@
 
   <!-- BARRA FLUTUANTE DO CARRINHO -->
   <div class="cart-bar" id="cartBar">
-    <div class="cart-bar-info" onclick="openCartModal()">
-      <span class="cart-bar-count" id="cartBarCount">0 peças selecionadas</span>
-      <span class="cart-bar-total" id="cartBarTotal">R$ 0,00</span>
+    <div class="payment-quick-row">
+      <button type="button" class="pay-chip active" data-pay="Pix" onclick="setPaymentMethod('Pix')">Pix</button>
+      <button type="button" class="pay-chip" data-pay="Dinheiro" onclick="setPaymentMethod('Dinheiro')">Dinheiro</button>
+      <button type="button" class="pay-chip" data-pay="Cartão" onclick="setPaymentMethod('Cartão')">Cartão</button>
     </div>
-    <div class="cart-bar-actions">
-      <button class="btn-revisar" onclick="openCartModal()">Revisar</button>
-      <button class="btn-vender" onclick="finalizeSale()">Finalizar ✓</button>
+    <div class="cart-bar-main">
+      <div class="cart-bar-info" onclick="openCartModal()">
+        <span class="cart-bar-count" id="cartBarCount">0 peças • Pix</span>
+        <span class="cart-bar-total" id="cartBarTotal">R$ 0,00</span>
+      </div>
+      <div class="cart-bar-actions">
+        <button class="btn-revisar" onclick="openCartModal()">Revisar</button>
+        <button class="btn-vender" onclick="finalizeSale()">Finalizar ✓</button>
+      </div>
     </div>
   </div>
 
@@ -708,6 +788,15 @@
         <button class="btn btn-outline btn-sm" onclick="closeCartModal()">Fechar</button>
       </div>
       <div id="cartItemsContainer"></div>
+
+      <div style="margin-top:14px;">
+        <span style="font-size:0.82rem; font-weight:700; color:var(--text-muted);">FORMA DE PAGAMENTO</span>
+        <div class="modal-pay-grid">
+          <button type="button" class="modal-pay-btn active" data-pay="Pix" onclick="setPaymentMethod('Pix')">Pix</button>
+          <button type="button" class="modal-pay-btn" data-pay="Dinheiro" onclick="setPaymentMethod('Dinheiro')">Dinheiro</button>
+          <button type="button" class="modal-pay-btn" data-pay="Cartão" onclick="setPaymentMethod('Cartão')">Cartão</button>
+        </div>
+      </div>
 
       <div class="discount-row">
         <span style="font-weight:600; font-size:0.9rem;">Desconto / Ajuste:</span>
@@ -751,14 +840,12 @@
   </div>
 
   <script>
-    // SERVICE WORKER OFFLINE
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
       });
     }
 
-    // PRODUTOS DA FOTO
     const DEFAULT_PRODUCTS = [
       { id: 'p1', name: 'Camisa Polo', price: 45 },
       { id: 'p2', name: 'Calça', price: 75 },
@@ -779,6 +866,7 @@
       products: [...DEFAULT_PRODUCTS],
       cart: {},
       discount: 0,
+      paymentMethod: 'Pix',
       todaySales: [],
       history: []
     };
@@ -840,6 +928,7 @@
             products: parsed.products && parsed.products.length ? parsed.products : [...DEFAULT_PRODUCTS],
             cart: parsed.cart || {},
             discount: parsed.discount || 0,
+            paymentMethod: parsed.paymentMethod || 'Pix',
             todaySales: parsed.todaySales || [],
             history: parsed.history || []
           };
@@ -862,6 +951,19 @@
       t.textContent = msg;
       t.classList.add('show');
       setTimeout(() => t.classList.remove('show'), 2000);
+    }
+
+    function setPaymentMethod(method) {
+      state.paymentMethod = method;
+      saveState();
+      syncPaymentButtons();
+      renderCartBar();
+    }
+
+    function syncPaymentButtons() {
+      document.querySelectorAll('.pay-chip, .modal-pay-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.pay === state.paymentMethod);
+      });
     }
 
     function addToCart(productId) {
@@ -925,6 +1027,7 @@
 
       const now = new Date();
       const timeStr = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      const method = state.paymentMethod || 'Pix';
 
       state.todaySales.unshift({
         id: Date.now().toString(),
@@ -932,6 +1035,7 @@
         items,
         pieces,
         discount: state.discount,
+        paymentMethod: method,
         total
       });
 
@@ -941,7 +1045,7 @@
       closeCartModal();
       renderAll();
       if (navigator.vibrate) navigator.vibrate([40, 30, 40]);
-      showToast(`Venda de ${formatBRL(total)} registrada!`);
+      showToast(`Venda (${method}) de ${formatBRL(total)} salva!`);
     }
 
     function deleteTodaySale(saleId) {
@@ -966,7 +1070,11 @@
       }
 
       const breakdown = {};
+      const paymentBreakdown = { Pix: 0, Dinheiro: 0, Cartão: 0 };
+
       state.todaySales.forEach((sale) => {
+        const pm = sale.paymentMethod || 'Pix';
+        paymentBreakdown[pm] = (paymentBreakdown[pm] || 0) + sale.total;
         sale.items.forEach((item) => {
           breakdown[item.name] = (breakdown[item.name] || 0) + item.qty;
         });
@@ -985,7 +1093,8 @@
         revenue: totalRev,
         pieces: totalPieces,
         salesCount: state.todaySales.length,
-        breakdown
+        breakdown,
+        paymentBreakdown
       });
 
       state.todaySales = [];
@@ -1112,9 +1221,10 @@
     function renderCartBar() {
       const { pieces, total } = getCartTotals();
       const bar = document.getElementById('cartBar');
+      syncPaymentButtons();
       if (pieces > 0) {
         bar.classList.add('visible');
-        document.getElementById('cartBarCount').textContent = `${pieces} ${pieces === 1 ? 'peça selecionada' : 'peças selecionadas'}`;
+        document.getElementById('cartBarCount').textContent = `${pieces} ${pieces === 1 ? 'peça' : 'peças'} • ${state.paymentMethod}`;
         document.getElementById('cartBarTotal').textContent = formatBRL(total);
       } else {
         bar.classList.remove('visible');
@@ -1138,6 +1248,7 @@
         return;
       }
 
+      syncPaymentButtons();
       container.innerHTML = items.map((item) => `
         <div class="cart-row">
           <div>
@@ -1168,6 +1279,22 @@
       document.getElementById('todayPiecesCount').textContent = `${totalPieces} peças`;
       document.getElementById('todaySalesCount').textContent = `${state.todaySales.length} vendas`;
 
+      // Resumo por forma de pagamento
+      const payTotals = { Pix: 0, Dinheiro: 0, Cartão: 0 };
+      state.todaySales.forEach((s) => {
+        const pm = s.paymentMethod || 'Pix';
+        payTotals[pm] = (payTotals[pm] || 0) + s.total;
+      });
+
+      document.getElementById('todayPaymentsBreakdown').innerHTML = Object.entries(payTotals)
+        .map(([method, val]) => `
+          <div class="stat-row">
+            <span>${method}</span>
+            <strong style="color:${val > 0 ? 'var(--text-main)' : 'var(--text-muted)'};">${formatBRL(val)}</strong>
+          </div>
+        `).join('');
+
+      // Resumo por modelo
       const breakdown = {};
       state.todaySales.forEach((s) => {
         s.items.forEach((i) => {
@@ -1188,16 +1315,18 @@
         `).join('');
       }
 
+      // Lista de vendas
       const listEl = document.getElementById('todaySalesList');
       if (state.todaySales.length === 0) {
         listEl.innerHTML = '<div class="empty-state" style="padding:16px;">As vendas do dia aparecerão aqui.</div>';
       } else {
         listEl.innerHTML = state.todaySales.map((s) => {
           const desc = s.items.map((i) => `${i.qty}x ${i.name}`).join(', ');
+          const pm = s.paymentMethod || 'Pix';
           return `
             <div class="sale-item">
               <div>
-                <div class="sale-meta">${s.time} • ${s.pieces} un. ${s.discount ? `(Ajuste: ${formatBRL(s.discount)})` : ''}</div>
+                <div class="sale-meta">${s.time} • ${s.pieces} un. <span class="pay-badge">${pm}</span> ${s.discount ? `(Ajuste: ${formatBRL(s.discount)})` : ''}</div>
                 <div class="sale-desc">${desc}</div>
               </div>
               <div style="text-align:right;">
@@ -1222,15 +1351,23 @@
           .map(([name, qty]) => `${qty}x ${name}`)
           .join(' • ');
 
+        const paySummary = h.paymentBreakdown
+          ? Object.entries(h.paymentBreakdown)
+              .filter(([, val]) => val > 0)
+              .map(([m, val]) => `${m}: ${formatBRL(val)}`)
+              .join(' | ')
+          : '';
+
         return `
           <div class="card">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
               <strong style="font-size:0.98rem;">${h.date}</strong>
               <strong style="font-size:1.08rem; color:var(--success);">${formatBRL(h.revenue)}</strong>
             </div>
-            <div style="font-size:0.84rem; color:var(--text-muted); margin-bottom:8px;">
+            <div style="font-size:0.84rem; color:var(--text-muted); margin-bottom:6px;">
               <b>${h.pieces} peças</b> vendidas em ${h.salesCount} atendimentos
             </div>
+            ${paySummary ? `<div style="font-size:0.78rem; font-weight:600; color:var(--primary); margin-bottom:8px;">${paySummary}</div>` : ''}
             <div style="font-size:0.82rem; background:var(--bg); border:1px solid var(--border); padding:8px 10px; border-radius:8px; margin-bottom:10px;">
               ${itemsSummary}
             </div>
