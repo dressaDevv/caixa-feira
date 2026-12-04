@@ -1,4 +1,4 @@
-const CACHE_NAME = 'caixa-feira-v2';
+const CACHE_NAME = 'caixa-feira-v3';
 const ASSETS = [
   './',
   './index.html',
